@@ -1,6 +1,6 @@
 #[derive(Clone, Debug, PartialEq)]
 pub struct Color {
-    pub x: f64,
-    pub y: f64,
-    pub z: f64,
+    pub r: f64,
+    pub g: f64,
+    pub b: f64,
 }
