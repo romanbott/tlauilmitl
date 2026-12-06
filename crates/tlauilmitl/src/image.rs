@@ -1,0 +1,4 @@
+pub struct Image {
+    pub width: usize,
+    pub height: usize,
+}
