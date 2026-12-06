@@ -1,0 +1,8 @@
+[package]
+name = "tlauilmitl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tlajtol-json.workspace = true
