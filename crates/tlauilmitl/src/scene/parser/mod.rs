@@ -67,3 +67,6 @@ pub fn parse_scene(text: &str) -> Result<Scene, SceneError> {
 pub fn load_scene(path: impl AsRef<std::path::Path>) -> Result<Scene, SceneError> {
     todo!()
 }
+
+#[cfg(test)]
+mod tests;
