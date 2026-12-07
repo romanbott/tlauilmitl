@@ -7,7 +7,7 @@ use crate::surface::Surface;
 
 pub fn render(scene: &Scene) -> Framebuffer {
     let Image { width, height } = scene.image;
-    let mut buff = Framebuffer::new(width, width);
+    let mut buff = Framebuffer::new(width, height);
 
     for i in 0..width {
         for j in 0..height {
@@ -152,5 +152,30 @@ mod tests {
         let framebuffer = render(&scene);
 
         assert_eq!(framebuffer.get(0, 0), gray(1.0));
+    }
+
+    #[test]
+    fn test_framebuffer_matches_scene_dimensions() {
+        let scene = Scene {
+            image: Image {
+                width: 3,
+                height: 2,
+            },
+            camera: Camera::new([0., 0., 5.].into(), [0., 0., 0.].into(), 60.),
+            background: gray(0.75),
+            ambient_light: 0.25,
+            lights: vec![],
+            objects: vec![],
+        };
+
+        let framebuffer = render(&scene);
+
+        assert_eq!(framebuffer.width, 3);
+        assert_eq!(framebuffer.height, 2);
+        for y in 0..2 {
+            for x in 0..3 {
+                assert_eq!(framebuffer.get(x, y), gray(0.75));
+            }
+        }
     }
 }
