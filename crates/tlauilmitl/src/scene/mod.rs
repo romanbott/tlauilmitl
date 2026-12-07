@@ -106,8 +106,13 @@ pub fn parse_scene(text: &str) -> Result<Scene, DecodeError> {
     Scene::from_json(&value, &JsonPath::root())
 }
 
-pub fn load_scene(_path: impl AsRef<Path>) -> Result<Scene, SceneError> {
-    todo!()
+pub fn load_scene(path: impl AsRef<Path>) -> Result<Scene, SceneError> {
+    let path = path.as_ref();
+
+    let file_content =
+        std::fs::read_to_string(path).map_err(|error| SceneError::io(path, error))?;
+
+    parse_scene(&file_content).map_err(|error| SceneError::decode(path, error))
 }
 
 #[cfg(test)]

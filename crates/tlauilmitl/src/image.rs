@@ -22,7 +22,7 @@ impl FromJson for Image {
 pub struct Framebuffer {
     pub width: usize,
     pub height: usize,
-    pixels: Vec<Color>,
+    pub pixels: Vec<Color>,
 }
 
 impl Framebuffer {

@@ -21,6 +21,7 @@ pub mod color;
 pub mod decode;
 pub mod image;
 pub mod light;
+pub mod ppm;
 pub mod ray;
 pub mod renderer;
 pub mod scene;
