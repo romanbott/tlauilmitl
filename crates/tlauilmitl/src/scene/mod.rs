@@ -1,9 +1,10 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+use crate::FromJson;
 use crate::camera::Camera;
 use crate::color::Color;
-use crate::decode::{DecodeError, JsonPath};
+use crate::decode::{DecodeError, JsonObject, JsonPath};
 use crate::image::Image;
 use crate::light::Light;
 use crate::surface::Object;
@@ -15,6 +16,21 @@ pub struct Scene {
     pub ambient_light: f64,
     pub lights: Vec<Light>,
     pub objects: Vec<Object>,
+}
+
+impl FromJson for Scene {
+    fn from_json(value: &tlajtol_json::JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
+        let object = JsonObject::new(value, path)?;
+
+        Ok(Self {
+            image: object.parse("imagen")?,
+            camera: object.parse("camara")?,
+            background: object.parse("fondo")?,
+            ambient_light: object.non_negative_number("luz_ambiental")?,
+            lights: object.array("luces")?,
+            objects: object.array("objetos")?,
+        })
+    }
 }
 
 #[derive(Debug)]
@@ -85,8 +101,9 @@ impl std::error::Error for SceneError {
     }
 }
 
-pub fn parse_scene(_text: &str) -> Result<Scene, DecodeError> {
-    todo!()
+pub fn parse_scene(text: &str) -> Result<Scene, DecodeError> {
+    let value = tlajtol_json::parse(text).map_err(DecodeError::Json)?;
+    Scene::from_json(&value, &JsonPath::root())
 }
 
 pub fn load_scene(_path: impl AsRef<Path>) -> Result<Scene, SceneError> {

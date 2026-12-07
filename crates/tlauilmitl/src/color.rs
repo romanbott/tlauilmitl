@@ -1,4 +1,4 @@
-use crate::decode::{DecodeError, FromJson, JsonPath};
+use crate::decode::{DecodeError, FromJson, JsonPath, extract_number_array};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Color {
@@ -9,11 +9,13 @@ pub struct Color {
 
 impl FromJson for Color {
     fn from_json(value: &tlajtol_json::JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
-        let values = value.as_array().ok_or_else(|| DecodeError::WrongType {
-            path: path.clone(),
-            expected: "array",
-            found: value.type_name(),
-        })?;
+        let values = extract_number_array(value, path)?;
+        if values.len() != 3 {
+            return Err(DecodeError::InvalidValue {
+                path: path.clone(),
+                message: format!("expected 3 numbers, found {}", values.len()),
+            });
+        }
 
         if values.len() != 3 {
             return Err(DecodeError::InvalidValue {
@@ -21,29 +23,20 @@ impl FromJson for Color {
                 message: format!("expected 3 numbers, found {}", values.len()),
             });
         }
-        let number = |index: usize| {
-            let num = values[index]
-                .as_f64()
-                .ok_or_else(|| DecodeError::WrongType {
-                    path: path.index(index),
-                    expected: "number",
-                    found: values[index].type_name(),
-                })?;
 
-            if num < 0. || num > 1. {
-                Err(DecodeError::InvalidValue {
+        for (index, v) in values.iter().enumerate() {
+            if *v < 0. || *v > 1. {
+                return Err(DecodeError::InvalidValue {
                     path: path.index(index),
                     message: "Value should be between 0 and 1.".to_string(),
-                })
-            } else {
-                Ok(num)
+                });
             }
-        };
+        }
 
-        let r = number(0)?;
-        let g = number(1)?;
-        let b = number(2)?;
-
-        Ok(Color { r, g, b })
+        Ok(Self {
+            r: values[0],
+            g: values[1],
+            b: values[2],
+        })
     }
 }

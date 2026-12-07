@@ -1,7 +1,9 @@
 // TODO: add intersections and the `Surface` trait once scene parsing is complete.
 
+use tlajtol_json::JsonValue;
+
 use crate::color::Color;
-use crate::decode::{DecodeError, FromJson, JsonPath};
+use crate::decode::{DecodeError, FromJson, JsonObject, JsonPath};
 use crate::vec3::Vec3;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -26,97 +28,47 @@ pub struct Plane {
 
 impl FromJson for Sphere {
     fn from_json(value: &tlajtol_json::JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
-        let center: Vec3 = Vec3::from_json(
-            value
-                .get("centro")
-                .ok_or_else(|| DecodeError::MissingField {
-                    path: path.clone(),
-                    field: "centro",
-                })?,
-            path,
-        )?;
+        let json_object = JsonObject::new(value, path)?;
 
-        let radius = value
-            .get("radio")
-            .ok_or_else(|| DecodeError::MissingField {
-                path: path.clone(),
-                field: "radio",
-            })?
-            .as_f64()
-            .ok_or(DecodeError::WrongType {
-                path: path.clone(),
-                expected: "number",
-                found: value.type_name(),
-            })?;
-
-        if radius <= 0.0 {
-            return Err(DecodeError::InvalidValue {
-                path: path.key("radio"),
-                message: "Value should be > 0.".to_string(),
-            });
-        }
-
-        let color = Color::from_json(
-            value
-                .get("color")
-                .ok_or_else(|| DecodeError::MissingField {
-                    path: path.clone(),
-                    field: "color",
-                })?,
-            path,
-        )?;
-
-        Ok(Sphere {
-            center,
-            radius,
-            color,
+        Ok(Self {
+            center: json_object.parse("centro")?,
+            radius: json_object.positive_number("radio")?,
+            color: json_object.parse("color")?,
         })
     }
 }
 
 impl FromJson for Plane {
     fn from_json(value: &tlajtol_json::JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
-        let point: Vec3 = Vec3::from_json(
-            value
-                .get("punto")
-                .ok_or_else(|| DecodeError::MissingField {
-                    path: path.clone(),
-                    field: "punto",
-                })?,
-            path,
-        )?;
+        let object = JsonObject::new(value, path)?;
 
-        let normal: Vec3 = Vec3::from_json(
-            value
-                .get("normal")
-                .ok_or_else(|| DecodeError::MissingField {
-                    path: path.clone(),
-                    field: "normal",
-                })?,
-            path,
-        )?;
+        let plane = Self {
+            point: object.parse("punto")?,
+            normal: object.parse("normal")?,
+            color: object.parse("color")?,
+        };
 
-        if normal.is_zero() {
+        if plane.normal.is_zero() {
             return Err(DecodeError::InvalidValue {
-                path: path.clone(),
-                message: "normal must not be zero".to_string(),
+                path: object.field_path("normal"),
+                message: "must not be the zero vector".to_string(),
             });
         }
 
-        let color = Color::from_json(
-            value
-                .get("color")
-                .ok_or_else(|| DecodeError::MissingField {
-                    path: path.clone(),
-                    field: "color",
-                })?,
-            path,
-        )?;
+        Ok(plane)
+    }
+}
 
-        Ok(Plane {
-            point,
-            normal,
-            color,
-        })
+impl FromJson for Object {
+    fn from_json(value: &JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
+        let object = JsonObject::new(value, path)?;
+        match object.string("tipo")? {
+            "esfera" => Ok(Self::Sphere(Sphere::from_json(value, path)?)),
+            "plano" => Ok(Self::Plane(Plane::from_json(value, path)?)),
+            other => Err(DecodeError::InvalidValue {
+                path: object.field_path("tipo"),
+                message: format!("unknown object type {other:?}, expected 'esfera' or 'plano'"),
+            }),
+        }
     }
 }

@@ -269,5 +269,15 @@ fn extract_array_from_json<T: FromJson>(
         .collect()
 }
 
+pub fn extract_number_array(value: &JsonValue, path: &JsonPath) -> Result<Vec<f64>, DecodeError> {
+    let values = extract_array(value, path)?;
+
+    values
+        .iter()
+        .enumerate()
+        .map(|(index, value)| extract_number(value, &path.index(index)))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests;
