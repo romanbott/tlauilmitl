@@ -1,6 +1,6 @@
 use crate::decode::{DecodeError, FromJson, JsonPath, extract_number_array};
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Color {
     pub r: f64,
     pub g: f64,
