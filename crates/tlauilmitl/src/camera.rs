@@ -27,7 +27,12 @@ impl FromJson for Camera {
             });
         }
 
-        // TODO: add range check for fov
+        if fov_degrees > 180.0 || fov_degrees <= 0.0 {
+            return Err(DecodeError::InvalidValue {
+                path: path.key("fov"),
+                message: "must be between 0 and 180".to_string(),
+            });
+        }
 
         Ok(Self {
             position,

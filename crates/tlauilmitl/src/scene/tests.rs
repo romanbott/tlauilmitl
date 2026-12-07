@@ -256,6 +256,31 @@ fn rejects_camera_with_same_pos_as_look_at() {
     assert!(matches!(error, DecodeError::InvalidValue { .. }));
 }
 
+#[test]
+fn rejects_camera_with_fov_not_in_range() {
+    let error = from_json::<Camera>(
+        r#"{
+            "posicion": [0, 0, 0],
+            "mira_a": [0, 1, 3],
+            "fov": 0
+        }"#,
+    )
+    .unwrap_err();
+
+    assert!(matches!(error, DecodeError::InvalidValue { .. }));
+
+    let error = from_json::<Camera>(
+        r#"{
+            "posicion": [0, 0, 0],
+            "mira_a": [0, 1, 3],
+            "fov": 181
+        }"#,
+    )
+    .unwrap_err();
+
+    assert!(matches!(error, DecodeError::InvalidValue { .. }));
+}
+
 const SAMPLE_SCENE: &str = r#"
     {
         "imagen": { "ancho": 4, "alto": 3 },
