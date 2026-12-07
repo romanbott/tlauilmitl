@@ -1,18 +1,57 @@
+use crate::Image;
 use crate::color::Color;
 use crate::image::Framebuffer;
 use crate::ray::{Hit, Ray};
 use crate::scene::Scene;
+use crate::surface::Surface;
 
 pub fn render(scene: &Scene) -> Framebuffer {
-    todo!()
+    let Image { width, height } = scene.image;
+    let mut buff = Framebuffer::new(width, width);
+
+    for i in 0..width {
+        for j in 0..height {
+            let ray = scene.camera.ray_at(width, height, i, j);
+
+            if let Some(hit) = closest_hit(scene, &ray) {
+                let color = shade(scene, &hit).clamped();
+                buff.set(i, j, color);
+            } else {
+                buff.set(i, j, scene.background);
+            }
+        }
+    }
+
+    buff
 }
 
 fn closest_hit(scene: &Scene, ray: &Ray) -> Option<Hit> {
-    todo!()
+    let mut closest: Option<Hit> = None;
+    let mut t_max = f64::INFINITY;
+
+    for object in &scene.objects {
+        if let Some(hit) = object.intersect(ray, 0.0, t_max) {
+            closest = Some(hit);
+            t_max = hit.t;
+        }
+    }
+
+    closest
 }
 
 fn shade(scene: &Scene, hit: &Hit) -> Color {
-    todo!()
+    let mut color = hit.color * scene.ambient_light;
+
+    for light in &scene.lights {
+        let to_light = light.position - hit.point;
+
+        if let Some(direction) = to_light.normalized() {
+            let difuse = direction.dot(hit.normal).max(0.0);
+            color = color + hit.color * (light.intensity * difuse);
+        }
+    }
+
+    color
 }
 
 #[cfg(test)]
