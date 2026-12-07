@@ -7,6 +7,28 @@ pub struct Color {
     pub b: f64,
 }
 
+impl std::ops::Add for Color {
+    type Output = Color;
+
+    fn add(self, rhs: Self) -> Self::Output {
+        todo!()
+    }
+}
+impl std::ops::Mul<f64> for Color {
+    type Output = Color;
+
+    fn mul(self, rhs: f64) -> Self::Output {
+        todo!()
+    }
+}
+
+impl Color {
+    /// Clamps each component to [0, 1].
+    pub fn clamped(self) -> Self {
+        todo!()
+    }
+}
+
 impl FromJson for Color {
     fn from_json(value: &tlajtol_json::JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
         let values = extract_number_array(value, path)?;
