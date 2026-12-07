@@ -1,12 +1,35 @@
 use crate::decode::JsonObject;
 use crate::vec3::Vec3;
-use crate::{DecodeError, FromJson};
+use crate::{DecodeError, FromJson, Ray};
 
 #[derive(Debug)]
 pub struct Camera {
     pub position: Vec3,
     pub look_at: Vec3,
     pub fov_degrees: f64,
+    pub basis: CameraBasis,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CameraBasis {
+    pub forward: Vec3, // unit, toward `look_at`
+    pub right: Vec3,   // unit, screen +u in world space
+    pub up: Vec3,      // unit, screen +v in world space
+}
+
+impl Camera {
+    pub fn new(position: Vec3, look_at: Vec3, fov_degrees: f64) -> Self {
+        Self {
+            position,
+            look_at,
+            fov_degrees,
+            basis: todo!(),
+        }
+    }
+
+    pub fn ray_at(&self, width: usize, height: usize, x: usize, y: usize) -> Ray {
+        todo!()
+    }
 }
 
 impl FromJson for Camera {
@@ -34,10 +57,6 @@ impl FromJson for Camera {
             });
         }
 
-        Ok(Self {
-            position,
-            look_at,
-            fov_degrees,
-        })
+        Ok(Self::new(position, look_at, fov_degrees))
     }
 }
