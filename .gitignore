@@ -5,3 +5,7 @@ target
 
 # Profiling data
 perf.data*
+
+# Image artifacts
+*.ppm
+*.png
