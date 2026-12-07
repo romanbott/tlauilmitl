@@ -1,33 +1,13 @@
-// TODO: add intersections and the `Surface` trait once scene parsing is complete.
-
 use tlajtol_json::JsonValue;
 
-use crate::color::Color;
-use crate::decode::{DecodeError, FromJson, JsonObject, JsonPath};
-use crate::vec3::Vec3;
+use crate::decode::JsonObject;
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum Object {
-    Sphere(Sphere),
-    Plane(Plane),
-}
+use crate::{DecodeError, FromJson, JsonPath};
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct Sphere {
-    pub center: Vec3,
-    pub radius: f64,
-    pub color: Color,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Plane {
-    pub point: Vec3,
-    pub normal: Vec3,
-    pub color: Color,
-}
+use super::{Object, Plane, Sphere};
 
 impl FromJson for Sphere {
-    fn from_json(value: &tlajtol_json::JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
+    fn from_json(value: &JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
         let json_object = JsonObject::new(value, path)?;
 
         Ok(Self {
@@ -39,7 +19,7 @@ impl FromJson for Sphere {
 }
 
 impl FromJson for Plane {
-    fn from_json(value: &tlajtol_json::JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
+    fn from_json(value: &JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
         let object = JsonObject::new(value, path)?;
 
         let plane = Self {
