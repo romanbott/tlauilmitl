@@ -5,12 +5,12 @@ version = 4
 [[package]]
 name = "tlajtol"
 version = "0.1.0"
-source = "git+https://github.com/romanbott/tlajtolkwawitl.git?tag=v0.1.0#28e796d68cdb3ab5e0640a772b5a66370f71e4b7"
+source = "git+https://github.com/romanbott/tlajtolkwawitl.git?tag=v0.1.1#e3048d9f53288c41df349c1718f0dbdb65d94c63"
 
 [[package]]
 name = "tlajtol-json"
 version = "0.1.0"
-source = "git+https://github.com/romanbott/tlajtolkwawitl.git?tag=v0.1.0#28e796d68cdb3ab5e0640a772b5a66370f71e4b7"
+source = "git+https://github.com/romanbott/tlajtolkwawitl.git?tag=v0.1.1#e3048d9f53288c41df349c1718f0dbdb65d94c63"
 dependencies = [
  "tlajtol",
 ]
