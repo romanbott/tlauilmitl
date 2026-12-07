@@ -62,3 +62,54 @@ impl FromJson for Color {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Color;
+
+    fn color(r: f64, g: f64, b: f64) -> Color {
+        Color { r, g, b }
+    }
+
+    #[test]
+    fn test_color_add_is_componentwise() {
+        let a = color(0.25, 0.5, 0.125);
+        let b = color(0.5, 0.125, 0.25);
+
+        assert_eq!(a + b, color(0.75, 0.625, 0.375));
+    }
+
+    #[test]
+    fn test_color_add_is_commutative() {
+        let a = color(0.25, 0.5, 0.125);
+        let b = color(0.5, 0.125, 0.25);
+
+        assert_eq!(a + b, b + a);
+    }
+
+    #[test]
+    fn test_color_scalar_mul_is_componentwise() {
+        assert_eq!(color(0.5, 0.25, 1.0) * 0.5, color(0.25, 0.125, 0.5));
+    }
+
+    #[test]
+    fn test_color_scalar_mul_distributes_add() {
+        let a = color(0.25, 0.5, 0.125);
+        let b = color(0.5, 0.125, 0.25);
+
+        assert_eq!((a + b) * 0.5, a * 0.5 + b * 0.5);
+    }
+
+    #[test]
+    fn test_color_clamped_limits_range() {
+        assert_eq!(color(1.2, -0.3, 0.5).clamped(), color(1.0, 0.0, 0.5));
+        assert_eq!(color(0.0, 0.5, 1.0).clamped(), color(0.0, 0.5, 1.0));
+    }
+
+    #[test]
+    fn test_color_clamp_is_idempotent() {
+        let color = color(1.2, -0.3, 0.5);
+
+        assert_eq!(color.clamped().clamped(), color.clamped());
+    }
+}
