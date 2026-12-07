@@ -5,24 +5,67 @@ use crate::scene::Scene;
 use crate::surface::Surface;
 use crate::{Image, Vec3};
 
-pub fn render(scene: &Scene) -> Framebuffer {
-    let Image { width, height } = scene.image;
-    let mut buff = Framebuffer::new(width, height);
+pub trait Renderer {
+    fn render(&self, scene: &Scene) -> Framebuffer;
+}
 
-    for i in 0..width {
-        for j in 0..height {
-            let ray = scene.camera.ray_at(width, height, i, j);
+pub struct SequentialRenderer;
 
-            if let Some(hit) = closest_hit(scene, &ray) {
-                let color = shade(scene, &hit).clamped();
-                buff.set(i, j, color);
-            } else {
-                buff.set(i, j, scene.background);
+impl Renderer for SequentialRenderer {
+    fn render(&self, scene: &Scene) -> Framebuffer {
+        let Image { width, height } = scene.image;
+        let mut buff = Framebuffer::new(width, height);
+
+        for y in 0..height {
+            for x in 0..width {
+                buff.set(x, y, trace_pixel(scene, x, y));
             }
         }
-    }
 
-    buff
+        buff
+    }
+}
+
+pub struct ChunkedRenderer {
+    pub workers: usize,
+}
+
+impl ChunkedRenderer {
+    pub fn new(workers: usize) -> Self {
+        Self { workers }
+    }
+}
+
+impl Renderer for ChunkedRenderer {
+    fn render(&self, scene: &Scene) -> Framebuffer {
+        todo!()
+    }
+}
+
+pub struct QueuedRenderer {
+    pub workers: usize,
+}
+
+impl QueuedRenderer {
+    fn new(workers: usize) -> Self {
+        Self { workers }
+    }
+}
+
+impl Renderer for QueuedRenderer {
+    fn render(&self, scene: &Scene) -> Framebuffer {
+        todo!()
+    }
+}
+
+fn trace_pixel(scene: &Scene, x: usize, y: usize) -> Color {
+    let ray = scene
+        .camera
+        .ray_at(scene.image.width, scene.image.height, x, y);
+    match closest_hit(scene, &ray) {
+        Some(hit) => shade(scene, &hit).clamped(),
+        None => scene.background,
+    }
 }
 
 fn closest_hit(scene: &Scene, ray: &Ray) -> Option<Hit> {
@@ -64,8 +107,8 @@ fn shade(scene: &Scene, hit: &Hit) -> Color {
 }
 
 fn unobstructed(scene: &Scene, hit: &Hit, direction: Vec3, distance: f64) -> bool {
-    // move teh hit point slightly to avoid collisions with the same object from which we are
-    // reflecting
+    // Move the hit point slightly along the normal so the shadow ray does not
+    // immediately re-intersect the surface it starts on.
     let origin = hit.point + hit.normal * SHADOW_OFFSET;
 
     let shadow_ray = Ray { origin, direction };
@@ -84,9 +127,40 @@ mod tests {
     use crate::color::Color;
     use crate::image::Image;
     use crate::light::Light;
-    use crate::renderer::render;
+    use crate::parse_scene;
+    use crate::renderer::{ChunkedRenderer, QueuedRenderer, Renderer, SequentialRenderer};
     use crate::scene::Scene;
-    use crate::surface::{Object, Sphere};
+    use crate::surface::{Object, Plane, Sphere};
+
+    const SAMPLE_SCENE: &str = r#"
+    {
+        "imagen": { "ancho": 4, "alto": 3 },
+        "camara": {
+            "posicion": [0, 1, 3],
+            "mira_a": [0, 0, -3],
+            "fov": 60
+        },
+        "fondo": [0.6, 0.8, 1.0],
+        "luz_ambiental": 0.1,
+        "luces": [
+            { "posicion": [5, 5, 0], "intensidad": 1.0 }
+        ],
+        "objetos": [
+            {
+                "tipo": "esfera",
+                "centro": [0, 0, -3],
+                "radio": 1,
+                "color": [0.9, 0.3, 0.2]
+            },
+            {
+                "tipo": "plano",
+                "punto": [0, -1, 0],
+                "normal": [0, 1, 0],
+                "color": [0.8, 0.8, 0.8]
+            }
+        ]
+    }
+    "#;
 
     fn gray(v: f64) -> Color {
         Color { r: v, g: v, b: v }
@@ -131,7 +205,7 @@ mod tests {
             0.25,
         );
 
-        let framebuffer = render(&scene);
+        let framebuffer = SequentialRenderer.render(&scene);
 
         assert_eq!(framebuffer.width, 1);
         assert_eq!(framebuffer.height, 1);
@@ -143,7 +217,7 @@ mod tests {
     fn test_renders_background_when_nothing_hit() {
         let scene = scene(vec![], vec![], 0.25);
 
-        let framebuffer = render(&scene);
+        let framebuffer = SequentialRenderer.render(&scene);
 
         assert_eq!(framebuffer.get(0, 0), gray(0.75));
     }
@@ -151,14 +225,15 @@ mod tests {
     // Forces the Lambert max(0, N.L) rejection.
     #[test]
     fn test_light_behind_surface_contributes_zero() {
-        // Light beyond the sphere: N.L = -1 -> 0. Ambient only: 0.5 * 0.25.
+        // Light beyond the sphere: N.L = -1, clamped to 0 by Lambert.
+        // Ambient only: 0.5 * 0.25 = 0.125.
         let scene = scene(
             vec![sphere(gray(0.5))],
             vec![light([0., 0., -5.], 0.5)],
             0.25,
         );
 
-        let framebuffer = render(&scene);
+        let framebuffer = SequentialRenderer.render(&scene);
 
         assert_eq!(framebuffer.get(0, 0), gray(0.125));
     }
@@ -173,7 +248,7 @@ mod tests {
             0.75,
         );
 
-        let framebuffer = render(&scene);
+        let framebuffer = SequentialRenderer.render(&scene);
 
         assert_eq!(framebuffer.get(0, 0), gray(1.0));
     }
@@ -192,7 +267,7 @@ mod tests {
             objects: vec![],
         };
 
-        let framebuffer = render(&scene);
+        let framebuffer = SequentialRenderer.render(&scene);
 
         assert_eq!(framebuffer.width, 3);
         assert_eq!(framebuffer.height, 2);
@@ -201,5 +276,53 @@ mod tests {
                 assert_eq!(framebuffer.get(x, y), gray(0.75));
             }
         }
+    }
+
+    #[test]
+    fn test_oblique_light_contributes_its_angle() {
+        let scene = scene(vec![sphere(gray(1.0))], vec![light([0., 3., 5.], 0.5)], 0.0);
+
+        let framebuffer = SequentialRenderer.render(&scene);
+
+        assert_eq!(framebuffer.get(0, 0), gray(0.4));
+    }
+
+    #[test]
+    fn test_shadowed_point_receives_no_diffuse() {
+        let blocker = Object::Sphere(Sphere {
+            center: [0., 1.5, 3.].into(),
+            radius: 0.5,
+            color: gray(0.9),
+        });
+
+        let scene = scene(
+            vec![sphere(gray(0.5)), blocker],
+            vec![light([0., 3., 5.], 0.5)],
+            0.25,
+        );
+
+        let framebuffer = SequentialRenderer.render(&scene);
+
+        assert_eq!(framebuffer.get(0, 0), gray(0.125));
+    }
+
+    #[test]
+    fn test_sequential_vs_chunked() {
+        let scene = parse_scene(SAMPLE_SCENE).expect("sample scene should parse");
+
+        let seq_fb = SequentialRenderer.render(&scene);
+        let chunked_fb = ChunkedRenderer::new(4).render(&scene);
+
+        assert_eq!(seq_fb, chunked_fb);
+    }
+
+    #[test]
+    fn test_sequential_vs_queued() {
+        let scene = parse_scene(SAMPLE_SCENE).expect("sample scene should parse");
+
+        let seq_fb = SequentialRenderer.render(&scene);
+        let queued_fb = QueuedRenderer::new(4).render(&scene);
+
+        assert_eq!(seq_fb, queued_fb);
     }
 }

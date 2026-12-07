@@ -34,6 +34,7 @@ pub use decode::{DecodeError, FromJson, JsonPath};
 pub use image::Image;
 pub use light::Light;
 pub use ray::Ray;
+pub use renderer::{ChunkedRenderer, Renderer, SequentialRenderer};
 pub use scene::{Scene, SceneError, load_scene, parse_scene};
 pub use surface::{Object, Plane, Sphere};
 pub use vec3::Vec3;
