@@ -19,16 +19,47 @@ pub struct CameraBasis {
 
 impl Camera {
     pub fn new(position: Vec3, look_at: Vec3, fov_degrees: f64) -> Self {
+        let forward = (look_at - position).normalized().unwrap();
+
+        let world_up = if forward.cross(Vec3::E2).is_zero() {
+            Vec3::E3
+        } else {
+            Vec3::E2
+        };
+
+        let right = forward.cross(world_up).normalized().unwrap();
+
+        let up = right.cross(forward).normalized().unwrap();
+
+        let basis = CameraBasis { forward, right, up };
+
         Self {
             position,
             look_at,
             fov_degrees,
-            basis: todo!(),
+            basis,
         }
     }
 
     pub fn ray_at(&self, width: usize, height: usize, x: usize, y: usize) -> Ray {
-        todo!()
+        let CameraBasis { forward, right, up } = self.basis;
+
+        let half_w = (self.fov_degrees.to_radians() / 2.0).tan(); // horizontal fov
+
+        let aspect = height as f64 / width as f64;
+        let half_h = half_w * aspect;
+
+        let alpha = 2.0 * (x as f64 + 0.5) / width as f64 - 1.0; // pixel centers
+        let beta = 1.0 - 2.0 * (y as f64 + 0.5) / height as f64; // row 0 = top
+
+        let direction = (forward + right * (alpha * half_w) + up * (beta * half_h))
+            .normalized()
+            .unwrap();
+
+        Ray {
+            origin: self.position,
+            direction,
+        }
     }
 }
 
