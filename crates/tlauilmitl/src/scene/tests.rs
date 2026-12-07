@@ -242,6 +242,20 @@ fn parses_camera() {
     assert_eq!(camera.fov_degrees, 60.);
 }
 
+#[test]
+fn rejects_camera_with_same_pos_as_look_at() {
+    let error = from_json::<Camera>(
+        r#"{
+            "posicion": [0, 1, 3],
+            "mira_a": [0, 1, 3],
+            "fov": 60
+        }"#,
+    )
+    .unwrap_err();
+
+    assert!(matches!(error, DecodeError::InvalidValue { .. }));
+}
+
 const SAMPLE_SCENE: &str = r#"
     {
         "imagen": { "ancho": 4, "alto": 3 },
