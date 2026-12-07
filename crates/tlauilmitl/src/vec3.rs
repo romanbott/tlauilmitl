@@ -17,6 +17,57 @@ impl Vec3 {
     pub fn is_zero(&self) -> bool {
         *self == Self::ZERO
     }
+
+    pub fn dot(&self, other: Self) -> f64 {
+        todo!()
+    }
+
+    pub fn cross(&self, other: Self) -> Self {
+        todo!()
+    }
+
+    pub fn norm(&self) -> f64 {
+        todo!()
+    }
+
+    pub fn normalized(&self) -> Self {
+        todo!()
+    }
+}
+impl std::ops::Add for Vec3 {
+    type Output = Self;
+
+    fn add(self, rhs: Self) -> Self::Output {
+        todo!()
+    }
+}
+impl std::ops::Sub for Vec3 {
+    type Output = Self;
+
+    fn sub(self, rhs: Self) -> Self::Output {
+        todo!()
+    }
+}
+impl std::ops::Neg for Vec3 {
+    type Output = Self;
+
+    fn neg(self) -> Self::Output {
+        todo!()
+    }
+}
+impl std::ops::Mul<f64> for Vec3 {
+    type Output = Self;
+
+    fn mul(self, rhs: f64) -> Self::Output {
+        todo!()
+    }
+}
+impl std::ops::Mul<Vec3> for f64 {
+    type Output = Vec3;
+
+    fn mul(self, rhs: Vec3) -> Self::Output {
+        todo!()
+    }
 }
 
 impl FromJson for Vec3 {
