@@ -60,3 +60,91 @@ impl FromJson for Camera {
         Ok(Self::new(position, look_at, fov_degrees))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Camera;
+    use crate::vec3::Vec3;
+
+    #[test]
+    fn test_basis_looking_down_z_is_right_handed() {
+        // +X must be screen-right when looking down -Z.
+        let basis = Camera::new([0., 0., 0.].into(), [0., 0., -3.].into(), 60.).basis;
+
+        assert_eq!(basis.forward, -Vec3::E3);
+        assert_eq!(basis.right, Vec3::E1);
+        assert_eq!(basis.up, Vec3::E2);
+    }
+
+    #[test]
+    fn test_basis_looking_straight_down_falls_back() {
+        // forward parallel to world +Y degenerates cross; fallback +Z kicks in.
+        let basis = Camera::new([0., 5., 0.].into(), [0., 0., 0.].into(), 60.).basis;
+
+        assert_eq!(basis.forward, -Vec3::E2);
+        assert_eq!(basis.right, -Vec3::E1);
+        assert_eq!(basis.up, Vec3::E3);
+    }
+
+    #[test]
+    fn test_basis_looking_straight_up_falls_back() {
+        let basis = Camera::new([0., 0., 0.].into(), [0., 5., 0.].into(), 60.).basis;
+
+        assert_eq!(basis.forward, Vec3::E2);
+        assert_eq!(basis.right, Vec3::E1);
+        assert_eq!(basis.up, Vec3::E3);
+    }
+
+    #[test]
+    fn test_center_ray_points_forward() {
+        let camera = Camera::new([0., 0., 0.].into(), [0., 0., -3.].into(), 60.);
+
+        // 3x3 screen: pixel (1, 1) sits at alpha = beta = 0.
+        let ray = camera.ray_at(3, 3, 1, 1);
+
+        assert_eq!(ray.origin, camera.position);
+        assert_eq!(ray.direction, -Vec3::E3);
+    }
+
+    #[test]
+    fn test_screen_sides_follow_world_axes() {
+        let camera = Camera::new([0., 0., 0.].into(), [0., 0., -3.].into(), 60.);
+
+        assert!(camera.ray_at(4, 4, 3, 1).direction.x > 0.); // right edge
+        assert!(camera.ray_at(4, 4, 0, 1).direction.x < 0.); // left edge
+        assert!(camera.ray_at(4, 4, 1, 0).direction.y > 0.); // top row
+        assert!(camera.ray_at(4, 4, 1, 3).direction.y < 0.); // bottom row
+    }
+
+    #[test]
+    fn test_square_screen_has_diagonal_symmetry() {
+        let camera = Camera::new([0., 0., 0.].into(), [0., 0., -3.].into(), 60.);
+
+        let cornerish = camera.ray_at(4, 4, 3, 1).direction;
+        let mirrored = camera.ray_at(4, 4, 1, 0).direction;
+
+        assert_eq!(cornerish.x, mirrored.y);
+        assert_eq!(cornerish.y, mirrored.x);
+    }
+
+    #[test]
+    fn test_taller_image_has_steeper_top_rays() {
+        let camera = Camera::new([0., 0., 0.].into(), [0., 0., -3.].into(), 60.);
+
+        let tall = camera.ray_at(3, 3, 1, 0).direction;
+        let short = camera.ray_at(3, 2, 1, 0).direction;
+
+        assert!(tall.y > short.y);
+    }
+
+    #[test]
+    fn test_horizontal_fov_sets_edge_slope() {
+        let camera = Camera::new([0., 0., 0.].into(), [0., 0., -3.].into(), 60.);
+
+        let ray = camera.ray_at(4, 3, 3, 1);
+        let slope = ray.direction.x / ray.direction.z;
+        let expected = -(0.75 * (90.0_f64 / 2.0).to_radians().tan());
+
+        assert!((slope - expected).abs() < 1e-12);
+    }
+}
