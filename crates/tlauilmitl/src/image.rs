@@ -1,5 +1,6 @@
 use crate::decode::{DecodeError, FromJson, JsonPath};
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Image {
     pub width: usize,
     pub height: usize,
