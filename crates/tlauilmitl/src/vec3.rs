@@ -7,6 +7,18 @@ pub struct Vec3 {
     pub z: f64,
 }
 
+impl Vec3 {
+    pub const ZERO: Self = Self {
+        x: 0.0,
+        y: 0.0,
+        z: 0.0,
+    };
+
+    pub fn is_zero(&self) -> bool {
+        *self == Self::ZERO
+    }
+}
+
 impl FromJson for Vec3 {
     fn from_json(value: &tlajtol_json::JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
         let values = value.as_array().ok_or_else(|| DecodeError::WrongType {
