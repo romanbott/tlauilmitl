@@ -152,7 +152,7 @@ mod tests {
         let camera = Camera::new([0., 0., 0.].into(), [0., 0., -3.].into(), 60.);
 
         let cornerish = camera.ray_at(4, 4, 3, 1).direction;
-        let mirrored = camera.ray_at(4, 4, 1, 0).direction;
+        let mirrored = camera.ray_at(4, 4, 2, 0).direction;
 
         assert_eq!(cornerish.x, mirrored.y);
         assert_eq!(cornerish.y, mirrored.x);
@@ -170,11 +170,19 @@ mod tests {
 
     #[test]
     fn test_horizontal_fov_sets_edge_slope() {
-        let camera = Camera::new([0., 0., 0.].into(), [0., 0., -3.].into(), 60.);
+        let camera = Camera::new([0., 0., 0.].into(), [0., 0., -3.].into(), 90.);
 
         let ray = camera.ray_at(4, 3, 3, 1);
         let slope = ray.direction.x / ray.direction.z;
         let expected = -(0.75 * (90.0_f64 / 2.0).to_radians().tan());
+
+        assert!((slope - expected).abs() < 1e-12);
+
+        let camera = Camera::new([0., 0., 0.].into(), [0., 0., -3.].into(), 60.);
+
+        let ray = camera.ray_at(4, 3, 3, 1);
+        let slope = ray.direction.x / ray.direction.z;
+        let expected = -(0.75 * (60.0_f64 / 2.0).to_radians().tan());
 
         assert!((slope - expected).abs() < 1e-12);
     }
