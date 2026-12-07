@@ -19,28 +19,49 @@ fn from_json<T: FromJson>(text: &str) -> Result<T, DecodeError> {
 
 #[test]
 fn parses_vec3() {
-    let vec: Vec3 = from_json(r#"[1, 1, 1]"#).unwrap();
+    let vec: Vec3 = from_json(r#"[1, 2, 3]"#).unwrap();
     assert_eq!(
         vec,
         Vec3 {
-            x: 1.,
-            y: 1.,
-            z: 1.
+            x: 1.0,
+            y: 2.0,
+            z: 3.0
         }
     );
 }
 
 #[test]
+fn rejects_vec3_wrong_length() {
+    let error = from_json::<Vec3>(r#"[1, 2]"#).unwrap_err();
+
+    assert!(matches!(error, DecodeError::InvalidValue { .. }));
+}
+
+#[test]
+fn rejects_vec3_non_number_component() {
+    let error = from_json::<Vec3>(r#"[1, "2", 3]"#).unwrap_err();
+
+    assert!(matches!(error, DecodeError::WrongType { .. }));
+}
+
+#[test]
 fn parses_color() {
-    let vec: Color = from_json(r#"[1, 1, 1]"#).unwrap();
+    let color: Color = from_json(r#"[0.1, 0.2, 0.3]"#).unwrap();
     assert_eq!(
-        vec,
+        color,
         Color {
-            r: 1.,
-            g: 1.,
-            b: 1.
+            r: 0.1,
+            g: 0.2,
+            b: 0.3
         }
     );
+}
+
+#[test]
+fn rejects_color_out_of_range() {
+    let error = from_json::<Color>(r#"[1.2, 0.5, 0.5]"#).unwrap_err();
+
+    assert!(matches!(error, DecodeError::InvalidValue { .. }));
 }
 
 #[test]
@@ -51,18 +72,42 @@ fn parses_image() {
 }
 
 #[test]
+fn rejects_zero_image_width() {
+    let error = from_json::<Image>(r#"{ "ancho": 0, "alto": 3 }"#).unwrap_err();
+
+    assert!(matches!(error, DecodeError::InvalidValue { .. }));
+}
+
+#[test]
+fn rejects_missing_image_height() {
+    let error = from_json::<Image>(r#"{ "ancho": 4 }"#).unwrap_err();
+
+    assert!(matches!(
+        error,
+        DecodeError::MissingField { field: "alto", .. }
+    ));
+}
+
+#[test]
 fn parses_light() {
-    let light: Light = from_json(r#" { "posicion": [5, 5, 0], "intensidad": 1.0 } "#).unwrap();
+    let light: Light = from_json(r#" { "posicion": [5, 6, 7], "intensidad": 1.0 } "#).unwrap();
 
     assert_eq!(
         light.position,
         Vec3 {
-            x: 5.,
-            y: 5.,
-            z: 0.
+            x: 5.0,
+            y: 6.0,
+            z: 7.0
         }
     );
-    assert_eq!(light.intensity, 1.);
+    assert_eq!(light.intensity, 1.0);
+}
+
+#[test]
+fn rejects_negative_light_intensity() {
+    let error = from_json::<Light>(r#"{ "posicion": [0, 0, 0], "intensidad": -1.0 }"#).unwrap_err();
+
+    assert!(matches!(error, DecodeError::InvalidValue { .. }));
 }
 
 #[test]
@@ -96,38 +141,63 @@ fn parses_plane() {
     let plane: Plane = from_json(
         r#"{
                 "tipo": "plano",
-                "punto": [0, -1, 0],
+                "punto": [1, 2, 3],
                 "normal": [0, 1, 0],
-                "color": [0.8, 0.8, 0.8]
+                "color": [0.1, 0.2, 0.3]
             }"#,
     )
     .unwrap();
     assert_eq!(
         plane.point,
         Vec3 {
-            x: 0.,
-            y: -1.,
-            z: 0.
+            x: 1.0,
+            y: 2.0,
+            z: 3.0
         }
     );
 
     assert_eq!(
         plane.normal,
         Vec3 {
-            x: 0.,
-            y: 1.,
-            z: 0.
+            x: 0.0,
+            y: 1.0,
+            z: 0.0
         }
     );
 
     assert_eq!(
         plane.color,
         Color {
-            r: 0.8,
-            g: 0.8,
-            b: 0.8
+            r: 0.1,
+            g: 0.2,
+            b: 0.3
         }
     );
+}
+
+#[test]
+fn rejects_zero_plane_normal() {
+    let error = from_json::<Plane>(
+        r#"{ "tipo": "plano", "punto": [0, 0, 0], "normal": [0, 0, 0], "color": [1, 1, 1] }"#,
+    )
+    .unwrap_err();
+
+    assert!(matches!(error, DecodeError::InvalidValue { .. }));
+}
+
+#[test]
+fn rejects_missing_plane_normal() {
+    let error =
+        from_json::<Plane>(r#"{ "tipo": "plano", "punto": [0, 0, 0], "color": [1, 1, 1] }"#)
+            .unwrap_err();
+
+    assert!(matches!(
+        error,
+        DecodeError::MissingField {
+            field: "normal",
+            ..
+        }
+    ));
 }
 
 #[test]
