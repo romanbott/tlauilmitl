@@ -105,5 +105,169 @@ pub trait FromJson: Sized {
     fn from_json(value: &JsonValue, path: &JsonPath) -> Result<Self, DecodeError>;
 }
 
+pub(crate) struct JsonObject<'a> {
+    entries: &'a [(String, JsonValue)],
+    path: &'a JsonPath,
+}
+
+impl<'a> JsonObject<'a> {
+    pub(crate) fn new(value: &'a JsonValue, path: &'a JsonPath) -> Result<Self, DecodeError> {
+        let entries = value.as_object().ok_or_else(|| DecodeError::WrongType {
+            path: path.clone(),
+            expected: "object",
+            found: value.type_name(),
+        })?;
+
+        Ok(Self { entries, path })
+    }
+
+    pub(crate) fn required(&self, key: &'static str) -> Result<&'a JsonValue, DecodeError> {
+        self.entries
+            .iter()
+            .find_map(|(name, value)| (name == key).then_some(value))
+            .ok_or_else(|| DecodeError::MissingField {
+                path: self.path.clone(),
+                field: key,
+            })
+    }
+
+    pub(crate) fn field_path(&self, key: &str) -> JsonPath {
+        self.path.key(key)
+    }
+
+    pub(crate) fn parse<T: FromJson>(&self, key: &'static str) -> Result<T, DecodeError> {
+        T::from_json(self.required(key)?, &self.field_path(key))
+    }
+
+    pub(crate) fn string(&self, key: &'static str) -> Result<&'a str, DecodeError> {
+        extract_string(self.required(key)?, &self.field_path(key))
+    }
+
+    pub(crate) fn number(&self, key: &'static str) -> Result<f64, DecodeError> {
+        extract_number(self.required(key)?, &self.field_path(key))
+    }
+
+    pub(crate) fn non_negative_number(&self, key: &'static str) -> Result<f64, DecodeError> {
+        extract_non_negative_number(self.required(key)?, &self.field_path(key))
+    }
+
+    pub(crate) fn positive_number(&self, key: &'static str) -> Result<f64, DecodeError> {
+        extract_positive_number(self.required(key)?, &self.field_path(key))
+    }
+
+    pub(crate) fn positive_usize(&self, key: &'static str) -> Result<usize, DecodeError> {
+        extract_positive_usize(self.required(key)?, &self.field_path(key))
+    }
+
+    pub(crate) fn array<T: FromJson>(&self, key: &'static str) -> Result<Vec<T>, DecodeError> {
+        extract_array_from_json(self.required(key)?, &self.field_path(key))
+    }
+}
+
+fn extract_array<'a>(
+    value: &'a JsonValue,
+    path: &JsonPath,
+) -> Result<&'a [JsonValue], DecodeError> {
+    value.as_array().ok_or_else(|| DecodeError::WrongType {
+        path: path.clone(),
+        expected: "array",
+        found: value.type_name(),
+    })
+}
+
+fn extract_string<'a>(value: &'a JsonValue, path: &JsonPath) -> Result<&'a str, DecodeError> {
+    value.as_str().ok_or_else(|| DecodeError::WrongType {
+        path: path.clone(),
+        expected: "string",
+        found: value.type_name(),
+    })
+}
+
+fn extract_number(value: &JsonValue, path: &JsonPath) -> Result<f64, DecodeError> {
+    let number = value.as_f64().ok_or_else(|| DecodeError::WrongType {
+        path: path.clone(),
+        expected: "number",
+        found: value.type_name(),
+    })?;
+
+    if number.is_finite() {
+        Ok(number)
+    } else {
+        Err(DecodeError::InvalidValue {
+            path: path.clone(),
+            message: "must be a finite number".to_string(),
+        })
+    }
+}
+
+fn extract_non_negative_number(value: &JsonValue, path: &JsonPath) -> Result<f64, DecodeError> {
+    let number = extract_number(value, path)?;
+
+    if number >= 0.0 {
+        Ok(number)
+    } else {
+        Err(DecodeError::InvalidValue {
+            path: path.clone(),
+            message: "must be greater than or equal to 0".to_string(),
+        })
+    }
+}
+
+fn extract_positive_number(value: &JsonValue, path: &JsonPath) -> Result<f64, DecodeError> {
+    let number = extract_number(value, path)?;
+
+    if number > 0.0 {
+        Ok(number)
+    } else {
+        Err(DecodeError::InvalidValue {
+            path: path.clone(),
+            message: "must be greater than 0".to_string(),
+        })
+    }
+}
+
+fn extract_positive_usize(value: &JsonValue, path: &JsonPath) -> Result<usize, DecodeError> {
+    match value {
+        JsonValue::Number(_) => {
+            let Some(number) = value.as_i64() else {
+                return Err(DecodeError::InvalidValue {
+                    path: path.clone(),
+                    message: "must be a positive integer".to_string(),
+                });
+            };
+
+            if number <= 0 {
+                return Err(DecodeError::InvalidValue {
+                    path: path.clone(),
+                    message: "must be a positive integer".to_string(),
+                });
+            }
+
+            usize::try_from(number).map_err(|_| DecodeError::InvalidValue {
+                path: path.clone(),
+                message: "is too large".to_string(),
+            })
+        }
+        _ => Err(DecodeError::WrongType {
+            path: path.clone(),
+            expected: "integer",
+            found: value.type_name(),
+        }),
+    }
+}
+
+fn extract_array_from_json<T: FromJson>(
+    value: &JsonValue,
+    path: &JsonPath,
+) -> Result<Vec<T>, DecodeError> {
+    let values = extract_array(value, path)?;
+
+    values
+        .iter()
+        .enumerate()
+        .map(|(index, value)| T::from_json(value, &path.index(index)))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests;
