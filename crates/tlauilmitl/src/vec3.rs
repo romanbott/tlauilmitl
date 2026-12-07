@@ -34,70 +34,100 @@ impl Vec3 {
     }
 
     pub fn dot(self, other: Self) -> f64 {
-        todo!()
+        self.x * other.x + self.y * other.y + self.z * other.z
     }
 
     pub fn cross(self, other: Self) -> Self {
-        todo!()
+        Self {
+            x: self.y * other.z - self.z * other.y,
+            y: self.z * other.x - self.x * other.z,
+            z: self.x * other.y - self.y * other.x,
+        }
     }
 
     pub fn norm(self) -> f64 {
-        todo!()
+        self.dot(self).sqrt()
     }
 
-    pub fn normalized(self) -> Self {
-        todo!()
+    pub fn normalized(self) -> Option<Self> {
+        let norm = self.norm();
+
+        if norm == 0.0 {
+            None
+        } else {
+            Some((1.0 / norm) * self)
+        }
     }
 }
 impl std::ops::Add for Vec3 {
     type Output = Self;
 
     fn add(self, rhs: Self) -> Self::Output {
-        todo!()
+        Self {
+            x: self.x + rhs.x,
+            y: self.y + rhs.y,
+            z: self.z + rhs.z,
+        }
     }
 }
 impl std::ops::Sub for Vec3 {
     type Output = Self;
 
     fn sub(self, rhs: Self) -> Self::Output {
-        todo!()
+        Self {
+            x: self.x - rhs.x,
+            y: self.y - rhs.y,
+            z: self.z - rhs.z,
+        }
     }
 }
 impl std::ops::Neg for Vec3 {
     type Output = Self;
 
     fn neg(self) -> Self::Output {
-        todo!()
+        Self {
+            x: -self.x,
+            y: -self.y,
+            z: -self.z,
+        }
     }
 }
 impl std::ops::Mul<f64> for Vec3 {
     type Output = Self;
 
     fn mul(self, rhs: f64) -> Self::Output {
-        todo!()
+        Self {
+            x: self.x * rhs,
+            y: self.y * rhs,
+            z: self.z * rhs,
+        }
     }
 }
 impl std::ops::Mul<Vec3> for f64 {
     type Output = Vec3;
 
     fn mul(self, rhs: Vec3) -> Self::Output {
-        todo!()
+        Vec3 {
+            x: self * rhs.x,
+            y: self * rhs.y,
+            z: self * rhs.z,
+        }
     }
 }
 
 impl std::ops::AddAssign for Vec3 {
     fn add_assign(&mut self, rhs: Self) {
-        todo!()
+        *self = *self + rhs;
     }
 }
 impl std::ops::SubAssign for Vec3 {
     fn sub_assign(&mut self, rhs: Self) {
-        todo!()
+        *self = *self - rhs;
     }
 }
 impl std::ops::MulAssign<f64> for Vec3 {
     fn mul_assign(&mut self, rhs: f64) {
-        todo!()
+        *self = *self * rhs;
     }
 }
 
@@ -259,13 +289,13 @@ mod tests {
     fn test_normalized_is_unit_and_directional() {
         let v: Vec3 = [8., 0., 0.].into();
 
-        assert_eq!(v.normalized(), Vec3::E1);
-        assert_eq!(Vec3::from([0., 0., -4.]).normalized(), -Vec3::E3);
+        assert_eq!(v.normalized(), Some(Vec3::E1));
+        assert_eq!(Vec3::from([0., 0., -4.]).normalized(), Some(-Vec3::E3));
     }
 
     #[test]
     fn test_normalized_of_unit_is_itself() {
-        assert_eq!(Vec3::E2.normalized(), Vec3::E1);
+        assert_eq!(Vec3::E2.normalized(), Some(Vec3::E2));
     }
 
     #[test]
@@ -279,7 +309,7 @@ mod tests {
     fn test_normalize_idempotent() {
         let v: Vec3 = (&[1., 0., 0.]).into();
 
-        assert_eq!(v.normalized().normalized(), v.normalized());
+        assert_eq!(v.normalized().unwrap().normalized(), v.normalized());
     }
 
     #[test]
