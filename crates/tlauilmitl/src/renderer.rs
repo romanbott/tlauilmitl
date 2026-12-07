@@ -1,9 +1,9 @@
-use crate::Image;
 use crate::color::Color;
 use crate::image::Framebuffer;
 use crate::ray::{Hit, Ray};
 use crate::scene::Scene;
 use crate::surface::Surface;
+use crate::{Image, Vec3};
 
 pub fn render(scene: &Scene) -> Framebuffer {
     let Image { width, height } = scene.image;
@@ -39,6 +39,8 @@ fn closest_hit(scene: &Scene, ray: &Ray) -> Option<Hit> {
     closest
 }
 
+const SHADOW_OFFSET: f64 = 1e-6;
+
 fn shade(scene: &Scene, hit: &Hit) -> Color {
     let mut color = hit.color * scene.ambient_light;
 
@@ -46,12 +48,34 @@ fn shade(scene: &Scene, hit: &Hit) -> Color {
         let to_light = light.position - hit.point;
 
         if let Some(direction) = to_light.normalized() {
-            let difuse = direction.dot(hit.normal).max(0.0);
-            color = color + hit.color * (light.intensity * difuse);
+            let diffuse = direction.dot(hit.normal).max(0.0);
+
+            if diffuse == 0.0 {
+                continue;
+            }
+
+            if unobstructed(scene, hit, direction, to_light.norm()) {
+                color = color + hit.color * (light.intensity * diffuse);
+            }
         }
     }
 
     color
+}
+
+fn unobstructed(scene: &Scene, hit: &Hit, direction: Vec3, distance: f64) -> bool {
+    // move teh hit point slightly to avoid collisions with the same object from which we are
+    // reflecting
+    let origin = hit.point + hit.normal * SHADOW_OFFSET;
+
+    let shadow_ray = Ray { origin, direction };
+
+    for object in &scene.objects {
+        if object.intersect(&shadow_ray, 0.0, distance).is_some() {
+            return false;
+        }
+    }
+    true
 }
 
 #[cfg(test)]
