@@ -11,21 +11,33 @@ impl std::ops::Add for Color {
     type Output = Color;
 
     fn add(self, rhs: Self) -> Self::Output {
-        todo!()
+        Self {
+            r: self.r + rhs.r,
+            b: self.b + rhs.b,
+            g: self.g + rhs.g,
+        }
     }
 }
 impl std::ops::Mul<f64> for Color {
     type Output = Color;
 
     fn mul(self, rhs: f64) -> Self::Output {
-        todo!()
+        Color {
+            r: self.r * rhs,
+            b: self.b * rhs,
+            g: self.g * rhs,
+        }
     }
 }
 
 impl Color {
     /// Clamps each component to [0, 1].
     pub fn clamped(self) -> Self {
-        todo!()
+        Self {
+            r: self.r.clamp(0.0, 1.0),
+            b: self.b.clamp(0.0, 1.0),
+            g: self.g.clamp(0.0, 1.0),
+        }
     }
 }
 
