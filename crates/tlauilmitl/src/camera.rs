@@ -176,7 +176,7 @@ mod tests {
         let slope = ray.direction.x / ray.direction.z;
         let expected = -(0.75 * (90.0_f64 / 2.0).to_radians().tan());
 
-        assert!((slope - expected).abs() < 1e-12);
+        assert_approx!(slope, expected, 1e-12);
 
         let camera = Camera::new([0., 0., 0.].into(), [0., 0., -3.].into(), 60.);
 
@@ -184,6 +184,6 @@ mod tests {
         let slope = ray.direction.x / ray.direction.z;
         let expected = -(0.75 * (60.0_f64 / 2.0).to_radians().tan());
 
-        assert!((slope - expected).abs() < 1e-12);
+        assert_approx!(slope, expected, 1e-12);
     }
 }

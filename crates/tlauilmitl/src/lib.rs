@@ -1,9 +1,28 @@
+#[cfg(test)]
+macro_rules! assert_approx {
+    ($left:expr, $right:expr) => {
+        assert_approx!($left, $right, 1e-9);
+    };
+    ($left:expr, $right:expr, $tol:expr) => {{
+        let left = $left;
+        let right = $right;
+
+        assert!(
+            (left - right).abs() <= $tol,
+            "assert_approx failed: {left} vs {right} (diff {}, tol {})",
+            (left - right).abs(),
+            $tol,
+        );
+    }};
+}
+
 pub mod camera;
 pub mod color;
 pub mod decode;
 pub mod image;
 pub mod light;
 pub mod ray;
+pub mod renderer;
 pub mod scene;
 pub mod surface;
 pub mod vec3;
