@@ -1,4 +1,4 @@
-use crate::scene::FromJson;
+use crate::decode::{DecodeError, FromJson, JsonPath};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Color {
@@ -8,10 +8,7 @@ pub struct Color {
 }
 
 impl FromJson for Color {
-    fn from_json(
-        value: &tlajtol_json::JsonValue,
-        path: &crate::scene::JsonPath,
-    ) -> Result<Self, crate::scene::SceneError> {
+    fn from_json(_value: &tlajtol_json::JsonValue, _path: &JsonPath) -> Result<Self, DecodeError> {
         todo!()
     }
 }

@@ -1,14 +1,12 @@
+use std::fmt;
+use std::path::{Path, PathBuf};
+
 use crate::camera::Camera;
 use crate::color::Color;
+use crate::decode::{DecodeError, JsonPath};
 use crate::image::Image;
 use crate::light::Light;
 use crate::surface::Object;
-
-mod parser;
-
-pub use parser::FromJson;
-pub use parser::JsonPath;
-pub use parser::SceneError;
 
 pub struct Scene {
     pub image: Image,
@@ -18,3 +16,82 @@ pub struct Scene {
     pub lights: Vec<Light>,
     pub objects: Vec<Object>,
 }
+
+#[derive(Debug)]
+pub enum SceneError {
+    Io {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+    Decode {
+        path: PathBuf,
+        error: DecodeError,
+    },
+}
+
+impl SceneError {
+    pub fn io(path: &Path, source: std::io::Error) -> Self {
+        Self::Io {
+            path: path.to_path_buf(),
+            source,
+        }
+    }
+
+    pub fn decode(path: &Path, error: DecodeError) -> Self {
+        Self::Decode {
+            path: path.to_path_buf(),
+            error,
+        }
+    }
+
+    pub fn file(&self) -> &Path {
+        match self {
+            Self::Io { path, .. } | Self::Decode { path, .. } => path,
+        }
+    }
+
+    pub fn json_path(&self) -> Option<&JsonPath> {
+        match self {
+            Self::Io { .. } => None,
+            Self::Decode { error, .. } => error.path(),
+        }
+    }
+
+    pub fn decode_error(&self) -> Option<&DecodeError> {
+        match self {
+            Self::Io { .. } => None,
+            Self::Decode { error, .. } => Some(error),
+        }
+    }
+}
+
+impl fmt::Display for SceneError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Io { path, source } => {
+                write!(f, "cannot read scene '{}': {source}", path.display())
+            }
+            Self::Decode { path, error } => write!(f, "{}: {error}", path.display()),
+        }
+    }
+}
+
+impl std::error::Error for SceneError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Io { source, .. } => Some(source),
+            Self::Decode { error, .. } => Some(error),
+        }
+    }
+}
+
+pub fn parse_scene(_text: &str) -> Result<Scene, DecodeError> {
+    todo!()
+}
+
+pub fn load_scene(_path: impl AsRef<Path>) -> Result<Scene, SceneError> {
+    todo!()
+}
+
+#[cfg(test)]
+mod tests;

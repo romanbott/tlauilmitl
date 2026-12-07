@@ -1,9 +1,10 @@
 use tlajtol_json::JsonValue;
 
-use super::{FromJson, JsonPath, SceneError, SceneErrorKind, parse_scene};
 use crate::color::Color;
+use crate::decode::{DecodeError, FromJson, JsonPath};
 use crate::image::Image;
 use crate::light::Light;
+use crate::scene::{SceneError, parse_scene};
 use crate::surface::{Object, Plane, Sphere};
 use crate::vec3::Vec3;
 
@@ -11,7 +12,7 @@ fn json(text: &str) -> JsonValue {
     tlajtol_json::parse(text).expect("test JSON should be valid")
 }
 
-fn from_json<T: FromJson>(text: &str) -> Result<T, SceneError> {
+fn from_json<T: FromJson>(text: &str) -> Result<T, DecodeError> {
     T::from_json(&json(text), &JsonPath::root())
 }
 
@@ -135,7 +136,7 @@ fn rejects_zero_sphere_radius() {
     )
     .unwrap_err();
 
-    assert!(matches!(error.kind, SceneErrorKind::InvalidValue { .. }));
+    assert!(matches!(error, DecodeError::InvalidValue { .. }));
 }
 
 const SAMPLE_SCENE: &str = r#"
@@ -232,7 +233,7 @@ fn rejects_malformed_json() {
         Err(error) => error,
     };
 
-    assert!(matches!(&error.kind, SceneErrorKind::Json(_)));
+    assert!(matches!(&error, DecodeError::Json(_)));
 }
 
 #[test]
@@ -242,8 +243,25 @@ fn reports_missing_required_field() {
         Err(error) => error,
     };
 
-    match &error.kind {
-        SceneErrorKind::MissingField { field, .. } => assert_eq!(*field, "camara"),
+    match &error {
+        DecodeError::MissingField { field, .. } => assert_eq!(*field, "camara"),
         other => panic!("expected MissingField, found {other:?}"),
     }
+}
+
+#[test]
+fn scene_error_prefixes_file() {
+    let error = SceneError::decode(
+        std::path::Path::new("scene.json"),
+        DecodeError::MissingField {
+            path: JsonPath::root(),
+            field: "camara",
+        },
+    );
+
+    assert_eq!(error.file(), std::path::Path::new("scene.json"));
+    assert_eq!(
+        error.to_string(),
+        "scene.json: $: missing required field 'camara'"
+    );
 }

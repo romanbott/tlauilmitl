@@ -1,12 +1,8 @@
-// TODO: decide how to model surfaces:
-// - enum over simple surface types
-// - trait
+// TODO: add intersections and the `Surface` trait once scene parsing is complete.
 
 use crate::color::Color;
-use crate::scene::{FromJson, JsonPath, SceneError};
+use crate::decode::{DecodeError, FromJson, JsonPath};
 use crate::vec3::Vec3;
-
-pub struct Surface;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Object {
@@ -29,13 +25,13 @@ pub struct Plane {
 }
 
 impl FromJson for Sphere {
-    fn from_json(value: &tlajtol_json::JsonValue, path: &JsonPath) -> Result<Self, SceneError> {
+    fn from_json(_value: &tlajtol_json::JsonValue, _path: &JsonPath) -> Result<Self, DecodeError> {
         todo!()
     }
 }
 
 impl FromJson for Plane {
-    fn from_json(value: &tlajtol_json::JsonValue, path: &JsonPath) -> Result<Self, SceneError> {
+    fn from_json(_value: &tlajtol_json::JsonValue, _path: &JsonPath) -> Result<Self, DecodeError> {
         todo!()
     }
 }
