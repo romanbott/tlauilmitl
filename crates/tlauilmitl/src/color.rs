@@ -41,8 +41,8 @@ impl FromJson for Color {
         };
 
         let r = number(0)?;
-        let b = number(1)?;
-        let g = number(2)?;
+        let g = number(1)?;
+        let b = number(2)?;
 
         Ok(Color { r, g, b })
     }
