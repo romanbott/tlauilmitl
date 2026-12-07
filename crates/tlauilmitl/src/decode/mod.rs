@@ -104,3 +104,6 @@ impl std::error::Error for DecodeError {
 pub trait FromJson: Sized {
     fn from_json(value: &JsonValue, path: &JsonPath) -> Result<Self, DecodeError>;
 }
+
+#[cfg(test)]
+mod tests;
