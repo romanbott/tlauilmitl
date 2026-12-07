@@ -1,5 +1,6 @@
 use tlajtol_json::JsonValue;
 
+use crate::Camera;
 use crate::color::Color;
 use crate::decode::{DecodeError, FromJson, JsonPath};
 use crate::image::Image;
@@ -137,6 +138,38 @@ fn rejects_zero_sphere_radius() {
     .unwrap_err();
 
     assert!(matches!(error, DecodeError::InvalidValue { .. }));
+}
+
+#[test]
+fn parses_camera() {
+    let camera: Camera = from_json(
+        r#"{
+            "posicion": [0, 1, 3],
+            "mira_a": [0, 0, -3],
+            "fov": 60
+        }"#,
+    )
+    .unwrap();
+
+    assert_eq!(
+        camera.position,
+        Vec3 {
+            x: 0.,
+            y: 1.,
+            z: 3.
+        }
+    );
+
+    assert_eq!(
+        camera.look_at,
+        Vec3 {
+            x: 0.,
+            y: 0.,
+            z: -3.
+        }
+    );
+
+    assert_eq!(camera.fov_degrees, 60.);
 }
 
 const SAMPLE_SCENE: &str = r#"
