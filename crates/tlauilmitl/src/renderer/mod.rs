@@ -81,9 +81,3 @@ fn unobstructed(scene: &Scene, hit: &Hit, direction: Vec3, distance: f64) -> boo
     }
     true
 }
-
-/// Splits `0..height` into `workers` contiguous ranges; the first
-/// `height % workers` ranges get one extra row.
-fn row_ranges(height: usize, workers: usize) -> Vec<std::ops::Range<usize>> {
-    todo!()
-}

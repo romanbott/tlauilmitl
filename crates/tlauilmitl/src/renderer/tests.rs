@@ -3,6 +3,7 @@ use crate::color::Color;
 use crate::image::Image;
 use crate::light::Light;
 use crate::parse_scene;
+use crate::renderer::chunked::row_ranges;
 use crate::renderer::{
     Renderer, chunked::ChunkedRenderer, queued::QueuedRenderer, seq::SequentialRenderer,
 };
@@ -206,21 +207,87 @@ fn test_shadowed_point_receives_no_diffuse() {
 }
 
 #[test]
-fn test_sequential_vs_chunked() {
-    let scene = parse_scene(SAMPLE_SCENE).expect("sample scene should parse");
+fn test_row_ranges_partition_exactly() {
+    let ranges = row_ranges(10, 4);
 
-    let seq_fb = SequentialRenderer.render(&scene);
-    let chunked_fb = ChunkedRenderer::new(4).render(&scene);
+    let lengths: Vec<usize> = ranges.iter().map(|range| range.len()).collect();
 
-    assert_eq!(seq_fb, chunked_fb);
+    assert_eq!(lengths, vec![3, 3, 2, 2]);
+    assert_eq!(ranges[0].start, 0);
+    assert_eq!(ranges[3].end, 10);
+    for pair in ranges.windows(2) {
+        assert_eq!(pair[0].end, pair[1].start); // contiguous, disjoint
+    }
 }
 
 #[test]
-fn test_sequential_vs_queued() {
+fn test_row_ranges_more_workers_than_rows() {
+    let ranges = row_ranges(4, 8);
+
+    assert_eq!(ranges.iter().map(|range| range.len()).sum::<usize>(), 4);
+}
+
+#[test]
+fn test_row_ranges_zero_workers_acts_like_one() {
+    assert_eq!(row_ranges(5, 0), vec![0..5]);
+}
+
+#[test]
+fn test_chunked_matches_sequential_on_sample_scene() {
     let scene = parse_scene(SAMPLE_SCENE).expect("sample scene should parse");
+    let sequential = SequentialRenderer.render(&scene);
 
-    let seq_fb = SequentialRenderer.render(&scene);
-    let queued_fb = QueuedRenderer::new(4).render(&scene);
+    for workers in [1, 2, 3, 4, 8, 16] {
+        let chunked = ChunkedRenderer::new(workers).render(&scene);
 
-    assert_eq!(seq_fb, queued_fb);
+        assert_eq!(
+            chunked, sequential,
+            "chunked mismatch with {workers} workers"
+        );
+    }
+}
+
+#[test]
+fn test_chunked_matches_sequential_with_shadows_at_angle() {
+    let scene = comparison_scene();
+    let sequential = SequentialRenderer.render(&scene);
+
+    for workers in [0, 1, 2, 3, 4, 8, 16] {
+        let chunked = ChunkedRenderer::new(workers).render(&scene);
+
+        assert_eq!(
+            chunked, sequential,
+            "chunked mismatch with {workers} workers"
+        );
+    }
+}
+
+#[test]
+fn test_queued_matches_sequential_on_sample_scene() {
+    let scene = parse_scene(SAMPLE_SCENE).expect("sample scene should parse");
+    let sequential = SequentialRenderer.render(&scene);
+
+    for workers in [1, 2, 3, 4, 8, 16] {
+        let chunked = QueuedRenderer::new(workers).render(&scene);
+
+        assert_eq!(
+            chunked, sequential,
+            "queued mismatch with {workers} workers"
+        );
+    }
+}
+
+#[test]
+fn test_queued_matches_sequential_with_shadows_at_angle() {
+    let scene = comparison_scene();
+    let sequential = SequentialRenderer.render(&scene);
+
+    for workers in [0, 1, 2, 3, 4, 8, 16] {
+        let chunked = QueuedRenderer::new(workers).render(&scene);
+
+        assert_eq!(
+            chunked, sequential,
+            "queued mismatch with {workers} workers"
+        );
+    }
 }
