@@ -17,6 +17,7 @@ pub trait Surface {
 pub enum Object {
     Sphere(Sphere),
     Plane(Plane),
+    Triangle(Triangle),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -33,11 +34,20 @@ pub struct Plane {
     pub color: Color,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct Triangle {
+    pub a: Vec3,
+    pub b: Vec3,
+    pub c: Vec3,
+    pub color: Color,
+}
+
 impl Surface for Object {
     fn intersect(&self, ray: &Ray, t_min: f64, t_max: f64) -> Option<Hit> {
         match self {
             Object::Sphere(sphere) => sphere.intersect(ray, t_min, t_max),
             Object::Plane(plane) => plane.intersect(ray, t_min, t_max),
+            Object::Triangle(triangle) => triangle.intersect(ray, t_min, t_max),
         }
     }
 }
@@ -127,5 +137,11 @@ impl Surface for Plane {
             normal,
             color: self.color,
         })
+    }
+}
+
+impl Surface for Triangle {
+    fn intersect(&self, ray: &Ray, t_min: f64, t_max: f64) -> Option<Hit> {
+        todo!()
     }
 }
