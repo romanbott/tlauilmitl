@@ -1,19 +1,26 @@
 use std::fs::File;
 
 use tlauilmitl::ppm::write_p6;
-use tlauilmitl::renderer::{ChunkedRenderer, Renderer, SequentialRenderer};
+use tlauilmitl::renderer::{ChunkedRenderer, QueuedRenderer, Renderer, SequentialRenderer};
 use tlauilmitl::scene::load_scene;
 
-// TODO: add option for the queued vs chunked renderer
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Strategy {
+    Bloques,
+    Cola,
+}
+
 pub struct Options {
     pub scene_path: String,
     pub output_path: String,
     pub workers: usize,
+    pub strategy: Strategy,
 }
 
 pub fn parse_options(args: &[String]) -> Result<Options, String> {
     let mut positional: Vec<&String> = Vec::new();
     let mut workers: Option<usize> = None;
+    let mut strategy: Option<Strategy> = None;
 
     let mut args = args.iter();
     while let Some(arg) = args.next() {
@@ -31,19 +38,30 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
             }
 
             workers = Some(count);
+        } else if arg == "--estrategia" {
+            let Some(value) = args.next() else {
+                return Err("--estrategia requires a name (bloques or cola)".to_string());
+            };
+
+            strategy = Some(match value.as_str() {
+                "bloques" => Strategy::Bloques,
+                "cola" => Strategy::Cola,
+                other => return Err(format!("unknown strategy: {other} (bloques or cola)")),
+            });
         } else {
             positional.push(arg);
         }
     }
 
     if positional.len() != 2 {
-        return Err("usage: tlauilmitl <escena.json> <salida.ppm> [--trabajadores N]".to_string());
+        return Err("usage: tlauilmitl <escena.json> <salida.ppm> [--trabajadores N] [--estrategia bloques|cola]".to_string());
     }
 
     Ok(Options {
         scene_path: positional[0].clone(),
         output_path: positional[1].clone(),
         workers: workers.unwrap_or(1),
+        strategy: strategy.unwrap_or(Strategy::Bloques),
     })
 }
 
@@ -52,8 +70,12 @@ pub fn run(options: &Options) -> Result<(), String> {
 
     let renderer: Box<dyn Renderer> = match options.workers {
         1 => Box::new(SequentialRenderer),
-        workers => Box::new(ChunkedRenderer::new(workers)),
+        workers => match options.strategy {
+            Strategy::Bloques => Box::new(ChunkedRenderer::new(workers)),
+            Strategy::Cola => Box::new(QueuedRenderer::new(workers)),
+        },
     };
+
     let framebuffer = renderer.render(&scene);
 
     let file = File::create(&options.output_path)
@@ -64,6 +86,8 @@ pub fn run(options: &Options) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    use crate::cli::Strategy;
+
     use super::parse_options;
 
     fn owned(args: &[&str]) -> Vec<String> {
@@ -84,5 +108,35 @@ mod tests {
         assert!(parse_options(&owned(&["only.json"])).is_err());
         assert!(parse_options(&owned(&["a.json", "b.ppm", "--trabajadores", "0"])).is_err());
         assert!(parse_options(&owned(&["a.json", "b.ppm", "--trabajadores", "x"])).is_err());
+    }
+
+    #[test]
+    fn test_parse_options_defaults_to_chunked_strategy() {
+        let options = parse_options(&owned(&["a.json", "out.ppm"])).unwrap();
+
+        assert_eq!(options.workers, 1);
+        assert_eq!(options.strategy, Strategy::Bloques);
+    }
+
+    #[test]
+    fn test_parse_options_accepts_strategy_with_workers() {
+        let options = parse_options(&owned(&[
+            "a.json",
+            "out.ppm",
+            "--trabajadores",
+            "8",
+            "--estrategia",
+            "cola",
+        ]))
+        .unwrap();
+
+        assert_eq!(options.workers, 8);
+        assert_eq!(options.strategy, Strategy::Cola);
+    }
+
+    #[test]
+    fn test_parse_options_rejects_bad_strategy() {
+        assert!(parse_options(&owned(&["a.json", "b.ppm", "--estrategia"])).is_err());
+        assert!(parse_options(&owned(&["a.json", "b.ppm", "--estrategia", "stealing"])).is_err());
     }
 }
