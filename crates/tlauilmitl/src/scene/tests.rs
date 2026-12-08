@@ -6,7 +6,7 @@ use crate::decode::{DecodeError, FromJson, JsonPath};
 use crate::image::Image;
 use crate::light::Light;
 use crate::scene::{SceneError, parse_scene};
-use crate::surface::{Object, Plane, Sphere};
+use crate::surface::{Object, Plane, Sphere, Triangle};
 use crate::vec3::Vec3;
 
 fn json(text: &str) -> JsonValue {
@@ -167,6 +167,35 @@ fn parses_plane() {
 
     assert_eq!(
         plane.color,
+        Color {
+            r: 0.1,
+            g: 0.2,
+            b: 0.3
+        }
+    );
+}
+
+#[test]
+fn parses_triangle() {
+    let tris: Triangle = from_json(
+        r#"{
+                "tipo": "triangulo",
+                "vertices": [
+                [0,0,0],
+                [2,0,0],
+                [0,2,0]
+                ],
+                "color": [0.1, 0.2, 0.3]
+            }"#,
+    )
+    .unwrap();
+
+    assert_eq!(tris.a, Vec3::ZERO);
+    assert_eq!(tris.b, 2.0 * Vec3::E1);
+    assert_eq!(tris.c, 2.0 * Vec3::E2);
+
+    assert_eq!(
+        tris.color,
         Color {
             r: 0.1,
             g: 0.2,
@@ -349,7 +378,7 @@ fn parses_spec_like_scene() {
             assert_eq!(sphere.color.g, 0.3);
             assert_eq!(sphere.color.b, 0.2);
         }
-        Object::Plane(_) => panic!("expected a sphere"),
+        _ => panic!("expected a sphere"),
     }
 
     match &scene.objects[1] {
@@ -364,7 +393,7 @@ fn parses_spec_like_scene() {
             assert_eq!(plane.color.g, 0.8);
             assert_eq!(plane.color.b, 0.8);
         }
-        Object::Sphere(_) => panic!("expected a plane"),
+        _ => panic!("expected a plane"),
     }
 }
 

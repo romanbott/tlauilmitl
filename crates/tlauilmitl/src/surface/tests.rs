@@ -1,20 +1,15 @@
-use super::{Object, Plane, Sphere, Surface};
+use super::{Object, Plane, Sphere, Surface, Triangle};
 use crate::color::Color;
 use crate::ray::{Hit, Ray};
 use crate::vec3::Vec3;
 
 const INF: f64 = f64::INFINITY;
-const WHITE: Color = Color {
-    r: 1.,
-    g: 1.,
-    b: 1.,
-};
 
 fn sphere(center: [f64; 3], radius: f64) -> Sphere {
     Sphere {
         center: center.into(),
         radius,
-        color: WHITE,
+        color: Color::WHITE,
     }
 }
 
@@ -22,9 +17,21 @@ fn plane(normal: [f64; 3]) -> Plane {
     Plane {
         point: [0., 0., 0.].into(),
         normal: normal.into(),
-        color: WHITE,
+        color: Color::WHITE,
     }
 }
+
+fn triangle() -> Triangle {
+    Triangle {
+        a: Vec3::ZERO,
+        b: 2.0 * Vec3::E1,
+        c: 2.0 * Vec3::E2,
+        color: Color::WHITE,
+    }
+}
+
+// color: WHITE
+// default: a=(0,0,0), b=(2,0,0), c=(0,2,0) → normal (0,0,1) exactly (area 2, norm 4)
 
 fn ray(origin: [f64; 3], direction: [f64; 3]) -> Ray {
     Ray {
@@ -174,4 +181,55 @@ fn test_ray_lying_in_plane_misses() {
     let p = plane([0., 1., 0.]);
 
     assert_eq!(p.intersect(&ray([0., 0., 0.], [1., 0., 0.]), 0., INF), None);
+}
+
+#[test]
+fn test_triangle_hit_inside() {
+    let hit = triangle().intersect(&ray([0.5, 0.5, 5.], [0., 0., -1.]), 0., INF);
+    assert_eq!(hit_of(&hit), (5., [0.5, 0.5, 0.], [0., 0., 1.]));
+}
+
+#[test]
+fn test_triangle_misses_outside() {
+    assert_eq!(
+        triangle().intersect(&ray([3., 3., 5.], [0., 0., -1.]), 0., INF),
+        None
+    );
+}
+
+#[test]
+fn test_triangle_parallel_ray_misses() {
+    assert_eq!(
+        triangle().intersect(&ray([0.5, 0.5, 0.], [1., 0., 0.]), 0., INF),
+        None
+    );
+}
+
+#[test]
+fn test_triangle_behind_origin_is_rejected() {
+    assert_eq!(
+        triangle().intersect(&ray([0.5, 0.5, -5.], [0., 0., -1.]), 0., INF),
+        None
+    );
+}
+
+#[test]
+fn test_triangle_hit_from_below_flips_normal() {
+    let hit = triangle().intersect(&ray([0.5, 0.5, -5.], [0., 0., 1.]), 0., INF);
+    assert_eq!(hit_of(&hit), (5., [0.5, 0.5, 0.], [0., 0., -1.]));
+}
+
+#[test]
+fn test_triangle_supports_non_unit_directions() {
+    let hit = triangle().intersect(&ray([0.5, 0.5, 5.], [0., 0., -2.]), 0., INF);
+    assert_eq!(hit_of(&hit), (2.5, [0.5, 0.5, 0.], [0., 0., 1.]));
+}
+
+#[test]
+fn test_triangle_respects_t_bounds_inclusively() {
+    let r = ray([0.5, 0.5, 5.], [0., 0., -1.]);
+    assert!(triangle().intersect(&r, 5., INF).is_some());
+    assert!(triangle().intersect(&r, 0., 5.).is_some());
+    assert!(triangle().intersect(&r, 0., 4.5).is_none());
+    assert!(triangle().intersect(&r, 6., INF).is_none());
 }
