@@ -34,7 +34,14 @@ impl Renderer for QueuedRenderer {
         thread::scope(|scope| {
             for _ in 0..self.workers.max(1) {
                 scope.spawn(|| {
-                    while let Some((y, row)) = jobs.lock().unwrap().pop_front() {
+                    loop {
+                        // Lock mutex only to grab next row.
+                        // Drop immediately so mutex unlocks.
+                        let Some((y, row)) = jobs.lock().unwrap().pop_front() else {
+                            break;
+                        };
+
+                        // This section runs without holding the lock.
                         for (x, pixel) in row.iter_mut().enumerate() {
                             *pixel = trace_pixel(scene, x, y);
                         }
