@@ -2,7 +2,7 @@ use tlajtol_json::JsonValue;
 
 use crate::decode::JsonObject;
 
-use crate::{DecodeError, FromJson, JsonPath};
+use crate::{DecodeError, FromJson, JsonPath, Vec3};
 
 use super::{Object, Plane, Sphere, Triangle};
 
@@ -41,7 +41,31 @@ impl FromJson for Plane {
 
 impl FromJson for Triangle {
     fn from_json(value: &JsonValue, path: &JsonPath) -> Result<Self, DecodeError> {
-        todo!()
+        let object = JsonObject::new(value, path)?;
+
+        let vertices: Vec<Vec3> = object.array("vertices")?;
+        if vertices.len() != 3 {
+            return Err(DecodeError::InvalidValue {
+                path: object.field_path("vertices"),
+                message: format!("expected 3 vertices, found {}", vertices.len()),
+            });
+        }
+
+        let [a, b, c] = [vertices[0], vertices[1], vertices[2]];
+
+        if (b - a).cross(c - a).is_zero() {
+            return Err(DecodeError::InvalidValue {
+                path: object.field_path("vertices"),
+                message: "must not be degenerate (collinear vertices)".to_string(),
+            });
+        }
+
+        Ok(Self {
+            a,
+            b,
+            c,
+            color: object.parse("color")?,
+        })
     }
 }
 
@@ -54,7 +78,9 @@ impl FromJson for Object {
             "triangulo" => Ok(Self::Triangle(Triangle::from_json(value, path)?)),
             other => Err(DecodeError::InvalidValue {
                 path: object.field_path("tipo"),
-                message: format!("unknown object type {other:?}, expected 'esfera' or 'plano'"),
+                message: format!(
+                    "unknown object type {other:?}, expected 'esfera', 'plano' or 'triangulo'"
+                ),
             }),
         }
     }
