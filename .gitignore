@@ -7,5 +7,7 @@ target
 perf.data*
 
 # Image artifacts
-*.ppm
 *.png
+# ...except the committed report figures and rendered previews
+!bench/*.png
+!docs/*.png

@@ -9,7 +9,7 @@ colored by its lattice position (red along x, green along y, blue along z).
 The camera is placed automatically so the whole lattice is in frame.
 
 Usage:
-    uv run tools/gen_stress_scene.py -o examples/estres.json
+    uv run tools/gen_stress_scene.py -o examples/stress_lattice.json
     uv run tools/gen_stress_scene.py --side 6 --spacing 0.5 --plane
 """
 
