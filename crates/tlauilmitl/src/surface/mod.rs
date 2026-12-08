@@ -142,6 +142,73 @@ impl Surface for Plane {
 
 impl Surface for Triangle {
     fn intersect(&self, ray: &Ray, t_min: f64, t_max: f64) -> Option<Hit> {
-        todo!()
+        // Möller–Trumbore: barycentric u, v and distance t in one pass.
+        // ray_origin + t*dir  =  a + u*T1 + v*T2
+        // where T1 and T2 are the two basis directions of the triangle
+        // T1 = b - a
+        // T2 = c - a
+        //
+        // Rearrange as:
+        // -t*dir + u*T1 + v*T2 = ray_origin - a
+        // which is a linear 3 x 3 system on -t, u and v
+        // solve via Cramer's rule
+
+        // T1
+        let edge1 = self.b - self.a;
+        // T2
+        let edge2 = self.c - self.a;
+
+        let pvec = ray.direction.cross(edge2);
+
+        // Main determinant for Cramer
+        let det = edge1.dot(pvec);
+
+        // Parallel to the triangle's plane
+        if det == 0.0 {
+            return None;
+        }
+
+        let inv_det = 1.0 / det;
+
+        // The rhs of the linear system
+        let target_vector = ray.origin - self.a;
+
+        // Cramer
+        // u is the T1 coordinate of the hitpoint
+        // Must be in [0,1] to be inside the triangle
+        let u = target_vector.dot(pvec) * inv_det;
+        if u < 0.0 || u > 1.0 {
+            return None;
+        }
+
+        let qvec = target_vector.cross(edge1);
+
+        // Cramer
+        // v is the T2 coordinate of the hitpoint
+        // Must be in [0,1] to be inside the triangle
+        // and u + v must be less than or equal to 1
+        let v = ray.direction.dot(qvec) * inv_det;
+        if v < 0.0 || u + v > 1.0 {
+            return None;
+        }
+
+        let t = edge2.dot(qvec) * inv_det;
+        if t < t_min || t > t_max {
+            return None;
+        }
+
+        let normal = edge1.cross(edge2).normalized()?;
+        let normal = if normal.dot(ray.direction) > 0.0 {
+            -normal
+        } else {
+            normal
+        };
+
+        Some(Hit {
+            t,
+            point: ray.origin + ray.direction * t,
+            normal,
+            color: self.color,
+        })
     }
 }
